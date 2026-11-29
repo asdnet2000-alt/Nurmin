@@ -79,7 +79,7 @@ async function items(q, opts = {}) {
 
     // opts.onlyPic: الأصناف التي لها صورة فقط (للكتالوج العام)
     if (opts.onlyPic && !cols.has('itempic')) return [];
-    let text = `SELECT TOP ${opts.onlyPic ? 2000 : 1000}
+    let text = `SELECT TOP ${opts.onlyPic || opts.catalog ? 5000 : 1000}
         CAST(ItemName AS NVARCHAR(300)) AS itemName,
         CAST(ItemCode AS NVARCHAR(100)) AS itemCode,
         CAST(Artq AS NVARCHAR(100)) AS artq,

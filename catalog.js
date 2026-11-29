@@ -1,4 +1,4 @@
-// الكتالوج العام (لصفحة فيسبوك): أصناف لها صورة فقط، مع السعر وأماكن التوفر
+// الكتالوج العام (لصفحة فيسبوك): كل صنف له كمية (مع صورة أو بدونها)، مع السعر وأماكن التوفر
 const db = require('./db');
 
 function config() {
@@ -34,8 +34,11 @@ function toPublic(it, c) {
   });
   const price = parseFloat(it.price);
   const name = it.itemName && String(it.itemName).trim();
+  const artq = it.artq && String(it.artq).trim();
+  const barcode = it.itemCode && String(it.itemCode).trim();
   return {
     id: val, col, title: name || String(it.artq || val),
+    code: artq || null, barcode: barcode || null, hasPic: !!it.hasPic,
     price: !isNaN(price) && price > 0 ? price : null,
     inStock: total > 0, stores,
     qty: c.showQty ? total : undefined
@@ -46,8 +49,9 @@ let cache = { at: 0, data: null };
 async function list() {
   if (cache.data && Date.now() - cache.at < 60 * 1000) return cache.data;
   const c = config();
-  const rows = await db.items('', { onlyPic: true });
-  const data = rows.map(r => toPublic(r, c)).filter(Boolean);
+  const rows = await db.items('', { catalog: true });
+  const data = rows.map(r => toPublic(r, c)).filter(x => x && x.inStock)
+    .sort((a, b) => (b.hasPic - a.hasPic));   // الأصناف ذات الصور أولاً (الترتيب بالاسم محفوظ داخل كل مجموعة)
   cache = { at: Date.now(), data };
   return data;
 }
@@ -57,7 +61,7 @@ const csv = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 // ملف منتجات لـ Meta Commerce Manager (اختياري)
 async function feed(base) {
   const c = config();
-  const rows = (await list()).filter(x => x.price != null);
+  const rows = (await list()).filter(x => x.price != null && x.hasPic);
   const head = ['id', 'title', 'description', 'availability', 'condition', 'price', 'link', 'image_link', 'brand'];
   const lines = [head.join(',')];
   for (const x of rows) {

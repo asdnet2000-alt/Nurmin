@@ -34,6 +34,8 @@
   .card.out{opacity:.62}
   .ph{position:relative;aspect-ratio:1/1;background:#efe9df;cursor:zoom-in}
   .ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .nopic{display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;cursor:default;aspect-ratio:4/3}
+  .code{font-size:13px;color:var(--muted);direction:ltr;text-align:right;unicode-bidi:plaintext}
   .badge{position:absolute;top:8px;right:8px;background:#fff;color:var(--no);font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
   .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
   .title{font-size:15px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -59,8 +61,7 @@
   <div class="accent"></div>
 </header>
 <div class="tools"><div class="wrap">
-  <input id="q" type="search" placeholder="ابحث عن حذاء أو حقيبة…" autocomplete="off">
-  <button class="chip on" id="only">المتوفر فقط</button>
+  <input id="q" type="search" placeholder="ابحث بالاسم أو الرمز أو الباركود…" autocomplete="off">
 </div></div>
 <div class="count" id="count"></div>
 <main><div id="msg">جارٍ التحميل…</div><div class="grid" id="grid"></div></main>
@@ -70,9 +71,9 @@
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let cfg = { currency: 'د.ل', whatsapp: '', phone: '' }, items = [], onlyAvail = true;
+let cfg = { currency: 'د.ل', whatsapp: '', phone: '' }, items = [];
 const fmt = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n);
-const norm = s => String(s || '').toLowerCase().replace(/[ً-ٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const norm = s => String(s || '').toLowerCase().replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[ً-ٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
 const img = it => `/public/image?col=${it.col}&val=${encodeURIComponent(it.id)}`;
 
 function action(it) {
@@ -85,17 +86,17 @@ function action(it) {
 }
 function render() {
   const q = norm($('#q').value.trim());
-  let list = items.filter(it => (!onlyAvail || it.inStock) && (!q || norm(it.title).includes(q) || norm(it.id).includes(q)));
+  let list = items.filter(it => (!q || norm(it.title).includes(q) || norm(it.code).includes(q) || norm(it.barcode).includes(q)));
   $('#count').textContent = list.length ? `${list.length} منتج` : '';
   $('#msg').textContent = list.length ? '' : (items.length ? 'لا توجد نتائج' : 'لا توجد منتجات حالياً');
   $('#grid').innerHTML = list.map((it, i) => `
     <div class="card ${it.inStock ? '' : 'out'}">
-      <div class="ph" data-id="${esc(it.id)}" data-col="${it.col}">
-        <img loading="lazy" src="${img(it)}" alt="${esc(it.title)}">
-        ${it.inStock ? '' : '<span class="badge">نفدت الكمية</span>'}
-      </div>
+      ${it.hasPic
+        ? `<div class="ph" data-id="${esc(it.id)}" data-col="${it.col}"><img loading="lazy" src="${img(it)}" alt="${esc(it.title)}"></div>`
+        : `<div class="ph nopic">لا توجد صورة</div>`}
       <div class="body">
         <div class="title">${esc(it.title)}</div>
+        ${it.code ? `<div class="code">${esc(it.code)}</div>` : ''}
         ${it.price != null ? `<div class="price">${fmt(it.price)}<small>${esc(cfg.currency)}</small></div>` : ''}
         ${it.inStock
           ? `<div class="where">${it.stores.map(s => `<span>${esc(s)}</span>`).join('')}</div>${it.qty != null ? `<div class="none" style="color:var(--muted)">الكمية: ${fmt(it.qty)}</div>` : ''}`
@@ -111,7 +112,6 @@ $('#grid').addEventListener('click', e => {
 });
 $('#lb').onclick = () => $('#lb').classList.remove('on');
 $('#q').addEventListener('input', render);
-$('#only').onclick = () => { onlyAvail = !onlyAvail; $('#only').classList.toggle('on', onlyAvail); render(); };
 
 (async () => {
   try {
@@ -119,7 +119,7 @@ $('#only').onclick = () => { onlyAvail = !onlyAvail; $('#only').classList.toggle
     document.title = cfg.shopName;
   } catch (e) {}
   const p = new URLSearchParams(location.search).get('q');
-  if (p) { $('#q').value = p; onlyAvail = false; $('#only').classList.remove('on'); }
+  if (p) $('#q').value = p;
   try {
     const r = await fetch('/public/items');
     if (!r.ok) throw new Error();
