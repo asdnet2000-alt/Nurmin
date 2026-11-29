@@ -67,7 +67,7 @@ async function mainCols(p) {
 }
 
 // ---------------- الأصناف ----------------
-async function items(q) {
+async function items(q, opts = {}) {
   return run(async p => {
     const cols = await mainCols(p);
     let priceName = cols.has('price') ? cols.get('price').name : null;
@@ -77,7 +77,9 @@ async function items(q) {
       ? 'CASE WHEN itempic IS NULL THEN 0 WHEN DATALENGTH(itempic) = 0 THEN 0 ELSE 1 END' : '0';
     const st4 = cols.has('st4') ? 'CAST(st4 AS NVARCHAR(50))' : 'NULL';
 
-    let text = `SELECT TOP 1000
+    // opts.onlyPic: الأصناف التي لها صورة فقط (للكتالوج العام)
+    if (opts.onlyPic && !cols.has('itempic')) return [];
+    let text = `SELECT TOP ${opts.onlyPic ? 2000 : 1000}
         CAST(ItemName AS NVARCHAR(300)) AS itemName,
         CAST(ItemCode AS NVARCHAR(100)) AS itemCode,
         CAST(Artq AS NVARCHAR(100)) AS artq,
@@ -89,10 +91,13 @@ async function items(q) {
         ${picExpr} AS hasPic
       FROM ${TABLE}`;
     const req = p.request();
+    const where = [];
     if (q) {
-      text += ' WHERE ItemName LIKE @q OR ItemCode LIKE @q OR Artq LIKE @q';
+      where.push('(ItemName LIKE @q OR ItemCode LIKE @q OR Artq LIKE @q)');
       req.input('q', sql.NVarChar(300), '%' + q + '%');
     }
+    if (opts.onlyPic) where.push('itempic IS NOT NULL AND DATALENGTH(itempic) > 0');
+    if (where.length) text += ' WHERE ' + where.join(' AND ');
     text += " ORDER BY CASE WHEN ItemName IS NULL OR LTRIM(RTRIM(ItemName)) = '' THEN 1 ELSE 0 END, ItemName, Artq";
     const r = await req.query(text);
     return r.recordset.map(x => ({ ...x, hasPic: Number(x.hasPic) === 1 }));

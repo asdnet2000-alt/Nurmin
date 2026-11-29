@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{SHOP_NAME}}</title>
+<meta name="description" content="{{DESC}}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{SHOP_NAME}}">
+<meta property="og:description" content="{{DESC}}">
+<meta property="og:image" content="{{BASE}}/og.png">
+<meta property="og:url" content="{{BASE}}/catalog">
+<meta name="theme-color" content="#1f1b2e">
+<link rel="icon" href="/icon-192.png">
+<style>
+  :root{--ink:#1f1b2e;--gold:#c8993f;--bg:#faf7f2;--card:#fff;--text:#231f2e;--muted:#7a7486;--line:#ece6dc;--ok:#1d7a4a;--no:#b3261e}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  header{background:var(--ink);color:#fff;text-align:center;padding:calc(22px + env(safe-area-inset-top)) 16px 20px}
+  header h1{margin:0;font-size:24px;letter-spacing:.3px}
+  header p{margin:6px auto 0;max-width:560px;color:#d8d2e4;font-size:14px;line-height:1.7}
+  header .accent{width:54px;height:3px;background:var(--gold);border-radius:3px;margin:12px auto 0}
+  .tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+  .tools .wrap{max-width:1100px;margin:0 auto;display:flex;gap:10px;align-items:center}
+  .tools input{flex:1;min-width:0;padding:12px 14px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:#fff}
+  .chip{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:999px;padding:10px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+  .chip.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .count{max-width:1100px;margin:10px auto 0;padding:0 16px;color:var(--muted);font-size:13px}
+  main{max-width:1100px;margin:0 auto;padding:10px 14px 40px}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+  @media(min-width:700px){.grid{grid-template-columns:repeat(3,1fr);gap:16px}}
+  @media(min-width:980px){.grid{grid-template-columns:repeat(4,1fr)}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+  .card.out{opacity:.62}
+  .ph{position:relative;aspect-ratio:1/1;background:#efe9df;cursor:zoom-in}
+  .ph img{width:100%;height:100%;object-fit:cover;display:block}
+  .badge{position:absolute;top:8px;right:8px;background:#fff;color:var(--no);font-size:12px;font-weight:700;border-radius:999px;padding:4px 10px}
+  .body{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+  .title{font-size:15px;font-weight:700;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .price{font-size:18px;font-weight:800;color:var(--ink)}
+  .price small{font-size:12px;font-weight:600;color:var(--muted);margin-inline-start:4px}
+  .where{display:flex;flex-wrap:wrap;gap:5px}
+  .where span{font-size:12px;background:#e8f5ec;color:var(--ok);border-radius:999px;padding:3px 9px}
+  .none{font-size:12px;color:var(--no)}
+  .wa{margin-top:auto;display:block;text-align:center;text-decoration:none;background:#25a85a;color:#fff;border-radius:12px;padding:10px;font-size:14px;font-weight:700}
+  .tel{background:var(--ink)}
+  #msg{text-align:center;color:var(--muted);padding:40px 10px}
+  #msg:empty{display:none}
+  .lb{position:fixed;inset:0;background:rgba(0,0,0,.86);display:none;align-items:center;justify-content:center;z-index:20;padding:16px}
+  .lb.on{display:flex}
+  .lb img{max-width:100%;max-height:100%;border-radius:12px}
+  footer{text-align:center;color:var(--muted);font-size:12px;padding:0 0 28px}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="shop">{{SHOP_NAME}}</h1>
+  <p id="desc">{{DESC}}</p>
+  <div class="accent"></div>
+</header>
+<div class="tools"><div class="wrap">
+  <input id="q" type="search" placeholder="ابحث عن حذاء أو حقيبة…" autocomplete="off">
+  <button class="chip on" id="only">المتوفر فقط</button>
+</div></div>
+<div class="count" id="count"></div>
+<main><div id="msg">جارٍ التحميل…</div><div class="grid" id="grid"></div></main>
+<footer>الأسعار والكميات تتحدّث تلقائياً من المتجر</footer>
+<div class="lb" id="lb"><img id="lbImg" alt=""></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cfg = { currency: 'د.ل', whatsapp: '', phone: '' }, items = [], onlyAvail = true;
+const fmt = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n);
+const norm = s => String(s || '').toLowerCase().replace(/[ً-ٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+const img = it => `/public/image?col=${it.col}&val=${encodeURIComponent(it.id)}`;
+
+function action(it) {
+  if (cfg.whatsapp) {
+    const t = `مرحباً، أريد الاستفسار عن: ${it.title} (كود ${it.id})`;
+    return `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t)}">اطلب عبر واتساب</a>`;
+  }
+  if (cfg.phone) return `<a class="wa tel" href="tel:${esc(cfg.phone)}">اتصل بنا</a>`;
+  return '';
+}
+function render() {
+  const q = norm($('#q').value.trim());
+  let list = items.filter(it => (!onlyAvail || it.inStock) && (!q || norm(it.title).includes(q) || norm(it.id).includes(q)));
+  $('#count').textContent = list.length ? `${list.length} منتج` : '';
+  $('#msg').textContent = list.length ? '' : (items.length ? 'لا توجد نتائج' : 'لا توجد منتجات حالياً');
+  $('#grid').innerHTML = list.map((it, i) => `
+    <div class="card ${it.inStock ? '' : 'out'}">
+      <div class="ph" data-id="${esc(it.id)}" data-col="${it.col}">
+        <img loading="lazy" src="${img(it)}" alt="${esc(it.title)}">
+        ${it.inStock ? '' : '<span class="badge">نفدت الكمية</span>'}
+      </div>
+      <div class="body">
+        <div class="title">${esc(it.title)}</div>
+        ${it.price != null ? `<div class="price">${fmt(it.price)}<small>${esc(cfg.currency)}</small></div>` : ''}
+        ${it.inStock
+          ? `<div class="where">${it.stores.map(s => `<span>${esc(s)}</span>`).join('')}</div>${it.qty != null ? `<div class="none" style="color:var(--muted)">الكمية: ${fmt(it.qty)}</div>` : ''}`
+          : '<div class="none">غير متوفر حالياً</div>'}
+        ${it.inStock ? action(it) : ''}
+      </div>
+    </div>`).join('');
+}
+$('#grid').addEventListener('click', e => {
+  const p = e.target.closest('.ph'); if (!p) return;
+  $('#lbImg').src = `/public/image?col=${p.dataset.col}&val=${encodeURIComponent(p.dataset.id)}`;
+  $('#lb').classList.add('on');
+});
+$('#lb').onclick = () => $('#lb').classList.remove('on');
+$('#q').addEventListener('input', render);
+$('#only').onclick = () => { onlyAvail = !onlyAvail; $('#only').classList.toggle('on', onlyAvail); render(); };
+
+(async () => {
+  try {
+    cfg = await (await fetch('/public/config')).json();
+    document.title = cfg.shopName;
+  } catch (e) {}
+  const p = new URLSearchParams(location.search).get('q');
+  if (p) { $('#q').value = p; onlyAvail = false; $('#only').classList.remove('on'); }
+  try {
+    const r = await fetch('/public/items');
+    if (!r.ok) throw new Error();
+    items = await r.json();
+    render();
+  } catch (e) { $('#msg').textContent = 'تعذر تحميل المنتجات، حاول مرة أخرى بعد قليل.'; }
+})();
+</script>
+</body>
+</html>

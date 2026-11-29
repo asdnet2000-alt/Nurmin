@@ -50,7 +50,56 @@ app.get('/api/report', wrap(async (req, res) => {
   res.json(await db.report(from, to, String(req.query.table || '')));
 }));
 
-app.use(express.static(path.join(__dirname, 'public')));
+// ================= الكتالوج العام (بدون مفتاح، لصفحة فيسبوك) =================
+app.set('trust proxy', true);
+const cat = require('./catalog');
+const fs = require('fs');
+const hits = new Map();
+function limit(max) {               // حد بسيط لعدد الطلبات من نفس العنوان في الدقيقة
+  return (req, res, next) => {
+    const k = req.ip + req.path, now = Date.now();
+    const h = hits.get(k);
+    if (!h || now > h.reset) hits.set(k, { n: 1, reset: now + 60000 });
+    else if (++h.n > max) return res.status(429).json({ error: 'طلبات كثيرة، حاول بعد قليل' });
+    next();
+  };
+}
+const htmlEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+app.get('/public/config', (req, res) => {
+  const c = cat.config();
+  res.json({ shopName: c.shopName, description: c.description, whatsapp: c.whatsapp,
+             phone: c.phone, currency: c.currency, showQty: c.showQty });
+});
+app.get('/public/items', limit(60), wrap(async (req, res) => {
+  res.set('Cache-Control', 'public, max-age=30');
+  res.json(await cat.list());
+}));
+app.get('/public/image', wrap(async (req, res) => {
+  const buf = await db.getImage(String(req.query.col || ''), String(req.query.val || ''));
+  if (!buf) return res.status(404).end();
+  res.set('Content-Type', 'image/jpeg');
+  res.set('Cache-Control', 'public, max-age=3600');
+  res.send(buf);
+}));
+app.get('/feed.csv', limit(20), wrap(async (req, res) => {
+  const base = req.protocol + '://' + req.get('host');
+  res.set('Content-Type', 'text/csv; charset=utf-8');
+  res.send('\ufeff' + await cat.feed(base));
+}));
+const catalogHtml = fs.readFileSync(path.join(__dirname, 'catalog.html'), 'utf8');
+app.get('/catalog', (req, res) => {
+  const c = cat.config(), base = req.protocol + '://' + req.get('host');
+  res.type('html').send(catalogHtml
+    .replace(/\{\{SHOP_NAME\}\}/g, htmlEsc(c.shopName))
+    .replace(/\{\{DESC\}\}/g, htmlEsc(c.description))
+    .replace(/\{\{BASE\}\}/g, base));
+});
+
+// ملفات الواجهة (قائمة محددة فقط حتى لا تظهر ملفات الخادم)
+const PUBLIC_FILES = ['index.html', 'manifest.json', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'og.png'];
+app.get('/', (req, res) => res.sendFile(path.join(__dirname, 'index.html')));
+for (const f of PUBLIC_FILES) app.get('/' + f, (req, res) => res.sendFile(path.join(__dirname, f)));
 
 const port = process.env.PORT || 8080;
 app.listen(port, () => console.log('Listening on ' + port));
