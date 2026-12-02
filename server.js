@@ -68,7 +68,7 @@ const htmlEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 
 app.get('/public/config', (req, res) => {
   const c = cat.config();
-  res.json({ shopName: c.shopName, description: c.description, whatsapp: c.whatsapp,
+  res.json({ shopName: c.shopName, description: c.description, whatsapp: c.whatsapp, whatsappStores: c.whatsappStores,
              phone: c.phone, currency: c.currency, showQty: c.showQty });
 });
 app.get('/public/items', limit(60), wrap(async (req, res) => {
