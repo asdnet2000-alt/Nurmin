@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B57A4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الأصناف">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.json">
+<title>الأصناف</title>
+<style>
+  :root{--brand:#0B57A4;--bg:#F2F5FA;--card:#fff;--text:#1b1f24;--muted:#6b7280;--border:#e3e6ea;--chip:#e7eef8}
+  @media (prefers-color-scheme:dark){
+    :root{--bg:#10141a;--card:#1a2029;--text:#e8eaed;--muted:#9aa0a6;--border:#2b323d;--chip:#243146}
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0}
+  body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;
+       padding-bottom:env(safe-area-inset-bottom)}
+  header{position:sticky;top:0;z-index:5;background:var(--brand);color:#fff;
+         padding:calc(10px + env(safe-area-inset-top)) 14px 12px}
+  .bar{display:flex;align-items:center;gap:8px}
+  .bar h1{flex:1;margin:0;font-size:20px}
+  .bar small{display:block;font-size:13px;font-weight:400;opacity:.9;margin-top:2px}
+  .hbtn{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px;cursor:pointer}
+  .search{margin-top:10px;width:100%;padding:12px 14px;font-size:16px;border:0;border-radius:12px;background:#fff;color:#111}
+  .sub{display:flex;align-items:center;justify-content:space-between;padding:10px 16px 0;color:var(--muted);font-size:14px}
+  .chip{border:1px solid var(--border);background:var(--card);color:var(--text);border-radius:999px;padding:6px 14px;font-size:14px;cursor:pointer}
+  .chip.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+  main{padding:12px 14px 30px;max-width:760px;margin:0 auto}
+  #msg{text-align:center;color:var(--muted);padding:26px 0}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+  .row{display:flex;gap:12px;align-items:flex-start}
+  .thumb{width:76px;height:76px;flex:none;border-radius:12px;background:var(--chip);color:var(--muted);display:flex;
+         align-items:center;justify-content:center;text-align:center;font-size:12px;overflow:hidden;cursor:pointer}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .info{flex:1;min-width:0}
+  .name{font-size:17px;font-weight:700;margin-bottom:4px}
+  .meta{color:var(--muted);font-size:14px}
+  .pills{display:flex;justify-content:space-between;margin:12px 0 10px}
+  .pill{border-radius:999px;padding:5px 12px;font-size:14px;font-weight:600}
+  .p-price{background:#d6e8ff;color:#0b3a6e}.p-ok{background:#dff5e3;color:#14672b}.p-no{background:#fde3e1;color:#b3261e}
+  .grid{display:grid;gap:8px}
+  .g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}.g1{grid-template-columns:1fr}
+  .tile{border-radius:12px;padding:8px 4px;text-align:center;background:#e6eaf1;color:#59616e}
+  .tile b{display:block;font-size:17px;margin-top:2px}.tile span{font-size:12.5px}
+  .t-good{background:#dff5e3;color:#14672b}
+  .c-blue{background:#d6e8ff;color:#0b3a6e}.c-green{background:#dff5e3;color:#14672b}.c-purple{background:#e3e0fa;color:#3b2f8f}
+  .c-amber{background:#ffe9c7;color:#8a5300}.c-grey{background:#e6eaf1;color:#59616e}.c-orange{background:#ffe3d6;color:#8a3b12}
+  .c-red{background:#ffdcdc;color:#9b1c1c}.c-teal{background:#d9f2f4;color:#0f5c63}.c-cash{background:#cdeed4;color:#0e5a24}
+  .view{display:none}.view.on{display:block}
+  h2{font-size:17px;margin:0 0 10px}
+  .field{display:block;margin-bottom:10px}
+  .field span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
+  input[type=text],input[type=password],input[type=date]{width:100%;padding:11px 12px;font-size:16px;border:1px solid var(--border);
+        border-radius:10px;background:var(--card);color:var(--text)}
+  .btn{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:700;width:100%;cursor:pointer}
+  .btn.sec{background:var(--chip);color:var(--text)}
+  .err{background:#fde3e1;color:#b3261e;border-radius:14px;padding:14px;margin-bottom:12px;white-space:pre-wrap}
+  .note{color:var(--muted);font-size:13px;line-height:1.6}
+  .modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:20;padding:20px}
+  .modal.on{display:flex}
+  .box{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:380px}
+  .box img{width:100%;border-radius:12px;display:block;margin-bottom:12px}
+  .gap{height:10px}
+  .ctitle{font-size:13px;color:var(--muted,#6b7280)}.cbig{font-size:22px;font-weight:800;color:#0b57a4;margin-bottom:8px}
+  .chart{display:flex;gap:10px;align-items:flex-end;height:170px}
+  .bcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+  .bval{font-size:11px;font-weight:700;white-space:nowrap;margin-bottom:2px}
+  .bar-fill{width:100%;border-radius:6px 6px 0 0}
+  .cnames{display:flex;gap:10px;margin-top:6px}.bname{flex:1;text-align:center;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #msg:empty{display:none}
+  .grid>*{min-width:0}
+  input[type=date]{min-width:0;-webkit-appearance:none;appearance:none;min-height:44px;text-align:center}
+  .loading{height:3px;background:linear-gradient(90deg,transparent,#fff,transparent);background-size:200% 100%;animation:ld 1s linear infinite;display:none}
+  .loading.on{display:block}
+  @keyframes ld{from{background-position:200% 0}to{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<!-- ================= الشاشة الرئيسية ================= -->
+<div id="vMain" class="view on">
+  <header>
+    <div class="bar">
+      <h1>الأصناف</h1>
+      <button class="hbtn" id="bReport">التقرير</button>
+      <button class="hbtn" id="bSettings" aria-label="الإعدادات">⚙</button>
+    </div>
+    <input id="q" class="search" type="search" placeholder="بحث بالاسم أو الرمز أو الكود" autocomplete="off">
+  </header>
+  <div class="loading" id="ldMain"></div>
+  <div class="sub"><span id="count"></span><button class="chip" id="onlyAvail">المتوفر فقط</button></div>
+  <main><div id="msg"></div><div id="list"></div></main>
+</div>
+
+<!-- ================= التقرير ================= -->
+<div id="vReport" class="view">
+  <header>
+    <div class="bar">
+      <button class="hbtn" id="rBack" aria-label="رجوع">→</button>
+      <h1>يومية المبيعات<small id="rPeriod"></small></h1>
+      <button class="hbtn" id="rRefresh" aria-label="تحديث">⟳</button>
+    </div>
+  </header>
+  <div class="loading" id="ldRep"></div>
+  <main>
+    <div class="card">
+      <div class="grid g2">
+        <label class="field" style="margin:0"><span>من</span><input type="date" id="rFrom"></label>
+        <label class="field" style="margin:0"><span>إلى</span><input type="date" id="rTo"></label>
+      </div>
+    </div>
+    <div id="rErr"></div>
+    <div id="rBody"></div>
+  </main>
+</div>
+
+<!-- ================= الإعدادات ================= -->
+<div id="vSettings" class="view">
+  <header><div class="bar"><button class="hbtn" id="sBack" aria-label="رجوع">→</button><h1>الإعدادات</h1></div></header>
+  <main>
+    <div class="card">
+      <h2>أسماء المخازن</h2>
+      <label class="field"><span>اسم المخزن الأول</span><input type="text" id="n1"></label>
+      <label class="field"><span>اسم المخزن الثاني</span><input type="text" id="n2"></label>
+      <label class="field"><span>اسم المخزن الثالث</span><input type="text" id="n3"></label>
+      <label class="field"><span>اسم المخزن الرابع (اختياري)</span><input type="text" id="n4"></label>
+      <div class="note">إذا تركت اسم المخزن الرابع فارغاً فلن يظهر في البحث ولا في التقرير. الأسماء تُحفظ على هذا الجهاز.</div>
+    </div>
+    <div class="card">
+      <h2>التقرير</h2>
+      <label class="field"><span>اسم جدول التقرير (اختياري)</span><input type="text" id="rt"></label>
+      <div class="note">اتركه فارغاً ليبحث التطبيق تلقائياً عن الجدول الذي فيه الأعمدة tot و paid و rem و indate و stno.</div>
+    </div>
+    <div class="card">
+      <h2>مفتاح الدخول</h2>
+      <label class="field"><span>المفتاح</span><input type="password" id="ak"></label>
+      <div class="note">بيانات قاعدة البيانات محفوظة في الخادم وليست في هذا الجهاز.</div>
+    </div>
+    <button class="btn" id="sSave">حفظ</button>
+  </main>
+</div>
+
+<!-- ================= نوافذ ================= -->
+<div class="modal" id="mKey"><div class="box">
+  <h2>مفتاح الدخول</h2>
+  <label class="field"><input type="password" id="keyIn" placeholder="أدخل مفتاح الدخول"></label>
+  <div id="keyErr" class="note" style="color:#b3261e"></div>
+  <button class="btn" id="keyOk">دخول</button>
+</div></div>
+
+<div class="modal" id="mPass"><div class="box">
+  <h2>كلمة مرور الإعدادات</h2>
+  <label class="field"><input type="password" id="passIn" inputmode="numeric" placeholder="كلمة المرور"></label>
+  <div id="passErr" class="note" style="color:#b3261e"></div>
+  <button class="btn" id="passOk">فتح</button><div class="gap"></div>
+  <button class="btn sec" id="passCancel">إلغاء</button>
+</div></div>
+
+<div class="modal" id="mImg"><div class="box">
+  <img id="bigImg" alt="">
+  <button class="btn" id="imgChange">تغيير الصورة</button><div class="gap"></div>
+  <button class="btn sec" id="imgClose">إغلاق</button>
+</div></div>
+
+<div class="modal" id="mBusy"><div class="box" style="text-align:center">جارٍ حفظ الصورة…</div></div>
+<input type="file" id="file" accept="image/*" style="display:none">
+
+<script>
+const $ = s => document.querySelector(s);
+const SETTINGS_PASSWORD = '321';
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : v; } catch (e) { return d; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+};
+const DEFAULT_NAMES = ['مخزن 1', 'مخزن 2', 'مخزن 3', ''];
+function getNames() {
+  try { const a = JSON.parse(store.get('names', 'null')); if (Array.isArray(a)) return DEFAULT_NAMES.map((d, i) => (i < 3 ? (a[i] || d) : (a[i] || ''))); } catch (e) {}
+  return DEFAULT_NAMES.slice();
+}
+const money = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n || 0);
+const qtyNum = v => { const n = parseFloat(String(v == null ? '' : v).trim()); return isNaN(n) ? 0 : n; };
+function fmtQty(v) { if (v == null || String(v).trim() === '') return '0'; const n = parseFloat(v); return isNaN(n) ? String(v) : money(n); }
+
+// ---------- الاتصال بالخادم ----------
+let keyResolve = null;
+function askKey(msg) {
+  return new Promise(res => {
+    $('#keyErr').textContent = msg || '';
+    $('#keyIn').value = '';
+    $('#mKey').classList.add('on');
+    keyResolve = res;
+  });
+}
+$('#keyOk').onclick = () => {
+  const k = $('#keyIn').value.trim();
+  if (!k) return;
+  store.set('key', k);
+  $('#mKey').classList.remove('on');
+  if (keyResolve) keyResolve(k);
+};
+$('#keyIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#keyOk').click(); });
+
+async function api(path, opts = {}, retried = false) {
+  let key = store.get('key', '');
+  if (!key) key = await askKey();
+  const r = await fetch(path, { ...opts, headers: { ...(opts.headers || {}), 'x-key': key } });
+  if (r.status === 401) {
+    store.set('key', '');
+    if (retried) throw new Error('مفتاح الدخول غير صحيح');
+    await askKey('المفتاح غير صحيح، حاول مرة أخرى');
+    return api(path, opts, true);
+  }
+  return r;
+}
+async function apiJson(path, opts) {
+  const r = await api(path, opts);
+  let data = null;
+  try { data = await r.json(); } catch (e) {}
+  if (!r.ok) throw new Error((data && data.error) || ('خطأ ' + r.status));
+  return data;
+}
+
+// ---------- التنقل ----------
+function show(id) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('on'));
+  $(id).classList.add('on');
+  window.scrollTo(0, 0);
+}
+
+// ---------- قائمة الأصناف ----------
+let items = [], onlyAvail = false, names = getNames(), picV = Date.now(), seq = 0, timer = null;
+
+function visibleQtys(it) {
+  const all = [it.q1, it.q2, it.q3, it.q4];
+  const out = [];
+  all.forEach((q, i) => { if (i < 3 || (names[i] || '').trim()) out.push([i, q]); });
+  return out;
+}
+function picKey(it) {
+  if (it.itemCode && it.itemCode.trim()) return ['ItemCode', it.itemCode];
+  if (it.artq && it.artq.trim()) return ['Artq', it.artq];
+  return null;
+}
+function imgUrl(it) {
+  const k = picKey(it);
+  return k ? `/api/image?col=${k[0]}&val=${encodeURIComponent(k[1])}&k=${encodeURIComponent(store.get('key', ''))}&v=${picV}` : '';
+}
+function priceText(p) {
+  if (p == null || String(p).trim() === '') return null;
+  const n = parseFloat(p);
+  if (isNaN(n)) return String(p);
+  if (n === 0) return null;
+  return money(n);
+}
+
+function renderList() {
+  const shown = onlyAvail ? items.filter(it => visibleQtys(it).some(([, q]) => qtyNum(q) > 0)) : items;
+  $('#count').textContent = shown.length + ' صنف';
+  const list = $('#list');
+  list.innerHTML = shown.map((it, idx) => {
+    const hasName = it.itemName && it.itemName.trim();
+    const title = hasName ? it.itemName.trim() : (it.artq || '-');
+    const qs = visibleQtys(it);
+    const total = qs.reduce((a, [, q]) => a + qtyNum(q), 0);
+    const price = priceText(it.price);
+    const per = qs.length > 3 ? 2 : 3;
+    const tiles = qs.map(([i, q]) =>
+      `<div class="tile ${qtyNum(q) > 0 ? 't-good' : ''}"><span>${esc(names[i] || ('مخزن ' + (i + 1)))}</span><b>${esc(fmtQty(q))}</b></div>`).join('');
+    const thumb = it.hasPic
+      ? `<img loading="lazy" src="${imgUrl(it)}" alt="">`
+      : '📷<br>إضافة صورة';
+    return `<div class="card" data-i="${items.indexOf(it)}">
+      <div class="row">
+        <div class="thumb" data-act="${it.hasPic ? 'view' : 'add'}">${thumb}</div>
+        <div class="info">
+          <div class="name">${esc(title)}</div>
+          ${hasName && it.artq ? `<div class="meta">رمز الصنف: ${esc(it.artq)}</div>` : ''}
+          ${it.itemCode ? `<div class="meta">الكود: ${esc(it.itemCode)}</div>` : ''}
+        </div>
+      </div>
+      <div class="pills">
+        ${price ? `<span class="pill p-price">السعر: ${esc(price)}</span>` : '<span></span>'}
+        ${total > 0 ? `<span class="pill p-ok">الإجمالي: ${esc(money(total))}</span>` : '<span class="pill p-no">غير متوفر</span>'}
+      </div>
+      <div class="grid ${per === 2 ? 'g2' : 'g3'}">${tiles}</div>
+    </div>`;
+  }).join('');
+}
+
+async function load() {
+  const my = ++seq;
+  $('#ldMain').classList.add('on');
+  $('#msg').textContent = '';
+  try {
+    const data = await apiJson('/api/items?q=' + encodeURIComponent($('#q').value.trim()));
+    if (my !== seq) return;
+    items = data;
+    renderList();
+    $('#msg').textContent = items.length ? '' : 'لا توجد نتائج';
+  } catch (e) {
+    if (my !== seq) return;
+    items = []; renderList();
+    $('#msg').innerHTML = `<div class="err">تعذر الاتصال بقاعدة البيانات.\n${esc(e.message)}</div>`;
+  } finally {
+    if (my === seq) $('#ldMain').classList.remove('on');
+  }
+}
+$('#q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 300); });
+$('#onlyAvail').onclick = () => { onlyAvail = !onlyAvail; $('#onlyAvail').classList.toggle('on', onlyAvail); renderList(); };
+
+// ---------- الصور ----------
+let photoItem = null;
+$('#list').addEventListener('click', e => {
+  const t = e.target.closest('.thumb');
+  if (!t) return;
+  const it = items[+t.closest('.card').dataset.i];
+  photoItem = it;
+  if (t.dataset.act === 'view') { $('#bigImg').src = imgUrl(it); $('#mImg').classList.add('on'); }
+  else { if (!picKey(it)) { alert('لا يوجد كود أو رمز لهذا الصنف'); return; } $('#file').click(); }
+});
+$('#imgClose').onclick = () => $('#mImg').classList.remove('on');
+$('#imgChange').onclick = () => { $('#mImg').classList.remove('on'); $('#file').click(); };
+
+function prepareJpeg(file, maxSide = 640, quality = 0.8) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      let w = img.naturalWidth, h = img.naturalHeight;
+      const s = Math.min(1, maxSide / Math.max(w, h));
+      w = Math.round(w * s); h = Math.round(h * s);
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      c.toBlob(b => b ? resolve(b) : reject(new Error('تعذر تجهيز الصورة')), 'image/jpeg', quality);
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('تعذر قراءة الصورة')); };
+    img.src = url;
+  });
+}
+$('#file').addEventListener('change', async () => {
+  const f = $('#file').files[0];
+  $('#file').value = '';
+  if (!f || !photoItem) return;
+  const k = picKey(photoItem);
+  $('#mBusy').classList.add('on');
+  try {
+    const blob = await prepareJpeg(f);
+    const data = await apiJson(`/api/image?col=${k[0]}&val=${encodeURIComponent(k[1])}`,
+      { method: 'PUT', headers: { 'Content-Type': 'image/jpeg' }, body: blob });
+    photoItem.hasPic = true;
+    picV = Date.now();
+    renderList();
+  } catch (e) { alert('تعذر حفظ الصورة: ' + e.message); }
+  finally { $('#mBusy').classList.remove('on'); }
+});
+
+// ---------- التقرير ----------
+const today = () => new Date().toLocaleDateString('en-CA');           // yyyy-mm-dd بالتوقيت المحلي
+const ymd = s => s.replace(/-/g, '');
+const disp = s => s.replace(/-/g, '/');
+let rSeq = 0;
+
+function storeLabel(stno) {
+  const n = parseInt(String(stno).trim(), 10);
+  return (n >= 1 && n <= 4 && (names[n - 1] || '').trim()) ? names[n - 1] : 'مخزن ' + stno;
+}
+function derive(r) { return { ...r, sales: r.cash + r.bank, net: r.cash + r.debtCash - r.expense }; }
+function tile(label, val, cls) { return `<div class="tile ${cls}"><span>${label}</span><b>${esc(money(val))} د.ل</b></div>`; }
+function reportCard(title, r, strong) {
+  const d = derive(r);
+  return `<div class="card" ${strong ? 'style="background:var(--chip)"' : ''}>
+    <h2>${esc(title)}</h2>
+    <div class="grid g2">${tile('الإجمالي المدفوع', d.sales, 'c-blue')}${tile('المدفوع النقدي', d.cash, 'c-green')}</div><div class="gap"></div>
+    <div class="grid g2">${tile('المدفوع المصرفي', d.bank, 'c-purple')}${tile('المتبقي', d.rem, d.rem > 0 ? 'c-amber' : 'c-grey')}</div><div class="gap"></div>
+    <div class="grid g2">${tile('المرتجع', d.ret, 'c-orange')}${tile('المصروفات', d.expense, 'c-red')}</div><div class="gap"></div>
+    <div class="grid g2">${tile('تسديد ديون نقدي', d.debtCash, 'c-teal')}${tile('تسديد ديون مصرفي', d.debtBank, 'c-teal')}</div><div class="gap"></div>
+    <div class="grid g1">${tile('النقدية', d.net, 'c-cash')}</div>
+  </div>`;
+}
+const BAR_COLORS = ['#1e6fd9', '#2e9e5b', '#e08a00', '#8e44aa'];
+function totChart(rows) {
+  const sums = rows.map(r => r.tot || 0);
+  const max = Math.max(1, ...sums), grand = sums.reduce((a, b) => a + b, 0);
+  const bars = rows.map((r, i) => {
+    const pct = Math.max(2, Math.round(sums[i] / max * 100));
+    return `<div class="bcol"><span class="bval">${esc(money(sums[i]))} د.ل</span>
+      <div class="bar-fill" style="height:${pct}%;background:${BAR_COLORS[i % 4]}"></div></div>`;
+  }).join('');
+  const names_ = rows.map(r => `<div class="bname">${esc(storeLabel(r.stno))}</div>`).join('');
+  return `<div class="card"><div class="ctitle">إجمالي المبيعات</div><div class="cbig">${esc(money(grand))} د.ل</div>
+    <div class="chart">${bars}</div><div class="cnames">${names_}</div></div>`;
+}
+function updatePeriod() {
+  const f = $('#rFrom').value, t = $('#rTo').value;
+  $('#rPeriod').textContent = f === t ? disp(f) : `من ${disp(f)} إلى ${disp(t)}`;
+}
+async function runReport() {
+  let f = $('#rFrom').value, t = $('#rTo').value;
+  if (!f || !t) return;
+  if (t < f) { t = f; $('#rTo').value = t; }
+  updatePeriod();
+  const my = ++rSeq;
+  $('#ldRep').classList.add('on'); $('#rErr').innerHTML = '';
+  try {
+    const data = await apiJson(`/api/report?from=${ymd(f)}&to=${ymd(t)}&table=${encodeURIComponent(store.get('reportTable', ''))}`);
+    if (my !== rSeq) return;
+    const rows = data.rows.filter(r => String(r.stno).trim() !== '4' || (names[3] || '').trim());
+    if (!rows.length) { $('#rBody').innerHTML = '<div class="note" style="text-align:center;padding:14px">لا توجد بيانات في هذه الفترة.</div>'; return; }
+    let html = totChart(rows) + rows.map(r => reportCard(storeLabel(r.stno), r, false)).join('');
+    if (rows.length > 1) {
+      const sum = k => rows.reduce((a, r) => a + r[k], 0);
+      html += reportCard('الإجمالي العام', { cash: sum('cash'), bank: sum('bank'), rem: sum('rem'), ret: sum('ret'),
+        expense: sum('expense'), debtCash: sum('debtCash'), debtBank: sum('debtBank') }, true);
+    }
+    $('#rBody').innerHTML = html;
+  } catch (e) {
+    if (my !== rSeq) return;
+    $('#rBody').innerHTML = '';
+    $('#rErr').innerHTML = `<div class="err">${esc(e.message)}</div>`;
+  } finally { if (my === rSeq) $('#ldRep').classList.remove('on'); }
+}
+$('#bReport').onclick = () => {
+  $('#rFrom').value = today(); $('#rTo').value = today();   // تبدأ الفترة بتاريخ اليوم
+  $('#rBody').innerHTML = '';
+  show('#vReport'); runReport();
+};
+$('#rBack').onclick = () => show('#vMain');
+$('#rRefresh').onclick = runReport;
+$('#rFrom').onchange = () => { if ($('#rTo').value < $('#rFrom').value) $('#rTo').value = $('#rFrom').value; runReport(); };
+$('#rTo').onchange = () => { if ($('#rFrom').value > $('#rTo').value) $('#rFrom').value = $('#rTo').value; runReport(); };
+
+// ---------- الإعدادات ----------
+$('#bSettings').onclick = () => { $('#passIn').value = ''; $('#passErr').textContent = ''; $('#mPass').classList.add('on'); setTimeout(() => $('#passIn').focus(), 50); };
+$('#passCancel').onclick = () => $('#mPass').classList.remove('on');
+function submitPass() {
+  if ($('#passIn').value.trim() !== SETTINGS_PASSWORD) { $('#passErr').textContent = 'كلمة المرور غير صحيحة'; return; }
+  $('#mPass').classList.remove('on');
+  ['n1', 'n2', 'n3', 'n4'].forEach((id, i) => $('#' + id).value = names[i] || '');
+  $('#rt').value = store.get('reportTable', '');
+  $('#ak').value = store.get('key', '');
+  show('#vSettings');
+}
+$('#passOk').onclick = submitPass;
+$('#passIn').addEventListener('keydown', e => { if (e.key === 'Enter') submitPass(); });
+$('#sBack').onclick = () => show('#vMain');
+$('#sSave').onclick = () => {
+  names = ['n1', 'n2', 'n3', 'n4'].map((id, i) => $('#' + id).value.trim() || DEFAULT_NAMES[i]);
+  store.set('names', JSON.stringify(names));
+  store.set('reportTable', $('#rt').value.trim());
+  const k = $('#ak').value.trim();
+  if (k) store.set('key', k);
+  show('#vMain'); renderList(); load();
+};
+
+load();
+</script>
+</body>
+</html>
