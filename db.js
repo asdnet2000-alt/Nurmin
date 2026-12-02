@@ -161,7 +161,7 @@ async function report(from, to, tableOverride) {
       if (!cols.has(n)) throw new Error(`العمود ${n} غير موجود في الجدول ${table}`);
       return cols.get(n).name;
     };
-    need('tot');
+    const totCol = need('tot');
     const cashCol = need('paid'), remCol = need('rem'), stCol = need('stno');
     const dateInfo = cols.get('indate');
     if (!dateInfo) throw new Error(`العمود indate غير موجود في الجدول ${table}`);
@@ -173,7 +173,7 @@ async function report(from, to, tableOverride) {
     const d = esc(dateInfo.name);
 
     const text = `SELECT CAST(${esc(stCol)} AS NVARCHAR(50)) AS stno,
-        SUM(${num(cashCol)}) AS cash, SUM(${bankExpr}) AS bank, SUM(${num(remCol)}) AS rem,
+        SUM(${num(totCol)}) AS tot, SUM(${num(cashCol)}) AS cash, SUM(${bankExpr}) AS bank, SUM(${num(remCol)}) AS rem,
         SUM(${opt('ret')}) AS ret, SUM(${opt('popr')}) AS expense,
         SUM(${opt('inisal')}) AS debtCash, SUM(${opt('inisalv')}) AS debtBank
       FROM ${esc(table)}
@@ -182,7 +182,7 @@ async function report(from, to, tableOverride) {
     const r = await p.request().input('f', sql.VarChar(8), from).input('t', sql.VarChar(8), to).query(text);
     return { table, rows: r.recordset.map(x => ({
       stno: x.stno == null ? '-' : String(x.stno),
-      cash: +x.cash || 0, bank: +x.bank || 0, rem: +x.rem || 0, ret: +x.ret || 0,
+      tot: +x.tot || 0, cash: +x.cash || 0, bank: +x.bank || 0, rem: +x.rem || 0, ret: +x.ret || 0,
       expense: +x.expense || 0, debtCash: +x.debtCash || 0, debtBank: +x.debtBank || 0
     })) };
   });

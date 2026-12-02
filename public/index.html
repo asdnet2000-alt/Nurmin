@@ -67,6 +67,12 @@
   .box{background:var(--card);border-radius:18px;padding:18px;width:100%;max-width:380px}
   .box img{width:100%;border-radius:12px;display:block;margin-bottom:12px}
   .gap{height:10px}
+  .ctitle{font-size:13px;color:var(--muted,#6b7280)}.cbig{font-size:22px;font-weight:800;color:#0b57a4;margin-bottom:8px}
+  .chart{display:flex;gap:10px;align-items:flex-end;height:170px}
+  .bcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
+  .bval{font-size:11px;font-weight:700;white-space:nowrap;margin-bottom:2px}
+  .bar-fill{width:100%;border-radius:6px 6px 0 0}
+  .cnames{display:flex;gap:10px;margin-top:6px}.bname{flex:1;text-align:center;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #msg:empty{display:none}
   .grid>*{min-width:0}
   input[type=date]{min-width:0;-webkit-appearance:none;appearance:none;min-height:44px;text-align:center}
@@ -367,17 +373,30 @@ function storeLabel(stno) {
   return (n >= 1 && n <= 4 && (names[n - 1] || '').trim()) ? names[n - 1] : 'مخزن ' + stno;
 }
 function derive(r) { return { ...r, sales: r.cash + r.bank, net: r.cash + r.debtCash - r.expense }; }
-function tile(label, val, cls) { return `<div class="tile ${cls}"><span>${label}</span><b>${esc(money(val))}</b></div>`; }
+function tile(label, val, cls) { return `<div class="tile ${cls}"><span>${label}</span><b>${esc(money(val))} د.ل</b></div>`; }
 function reportCard(title, r, strong) {
   const d = derive(r);
   return `<div class="card" ${strong ? 'style="background:var(--chip)"' : ''}>
     <h2>${esc(title)}</h2>
-    <div class="grid g2">${tile('إجمالي المبيعات', d.sales, 'c-blue')}${tile('المدفوع النقدي', d.cash, 'c-green')}</div><div class="gap"></div>
+    <div class="grid g2">${tile('الإجمالي المدفوع', d.sales, 'c-blue')}${tile('المدفوع النقدي', d.cash, 'c-green')}</div><div class="gap"></div>
     <div class="grid g2">${tile('المدفوع المصرفي', d.bank, 'c-purple')}${tile('المتبقي', d.rem, d.rem > 0 ? 'c-amber' : 'c-grey')}</div><div class="gap"></div>
     <div class="grid g2">${tile('المرتجع', d.ret, 'c-orange')}${tile('المصروفات', d.expense, 'c-red')}</div><div class="gap"></div>
     <div class="grid g2">${tile('تسديد ديون نقدي', d.debtCash, 'c-teal')}${tile('تسديد ديون مصرفي', d.debtBank, 'c-teal')}</div><div class="gap"></div>
     <div class="grid g1">${tile('النقدية', d.net, 'c-cash')}</div>
   </div>`;
+}
+const BAR_COLORS = ['#1e6fd9', '#2e9e5b', '#e08a00', '#8e44aa'];
+function totChart(rows) {
+  const sums = rows.map(r => r.tot || 0);
+  const max = Math.max(1, ...sums), grand = sums.reduce((a, b) => a + b, 0);
+  const bars = rows.map((r, i) => {
+    const pct = Math.max(2, Math.round(sums[i] / max * 100));
+    return `<div class="bcol"><span class="bval">${esc(money(sums[i]))} د.ل</span>
+      <div class="bar-fill" style="height:${pct}%;background:${BAR_COLORS[i % 4]}"></div></div>`;
+  }).join('');
+  const names_ = rows.map(r => `<div class="bname">${esc(storeLabel(r.stno))}</div>`).join('');
+  return `<div class="card"><div class="ctitle">إجمالي المبيعات</div><div class="cbig">${esc(money(grand))} د.ل</div>
+    <div class="chart">${bars}</div><div class="cnames">${names_}</div></div>`;
 }
 function updatePeriod() {
   const f = $('#rFrom').value, t = $('#rTo').value;
@@ -395,7 +414,7 @@ async function runReport() {
     if (my !== rSeq) return;
     const rows = data.rows.filter(r => String(r.stno).trim() !== '4' || (names[3] || '').trim());
     if (!rows.length) { $('#rBody').innerHTML = '<div class="note" style="text-align:center;padding:14px">لا توجد بيانات في هذه الفترة.</div>'; return; }
-    let html = rows.map(r => reportCard(storeLabel(r.stno), r, false)).join('');
+    let html = totChart(rows) + rows.map(r => reportCard(storeLabel(r.stno), r, false)).join('');
     if (rows.length > 1) {
       const sum = k => rows.reduce((a, r) => a + r[k], 0);
       html += reportCard('الإجمالي العام', { cash: sum('cash'), bank: sum('bank'), rem: sum('rem'), ret: sum('ret'),
