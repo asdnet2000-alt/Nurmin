@@ -16,11 +16,12 @@
   :root{--ink:#1f1b2e;--gold:#c8993f;--bg:#faf7f2;--card:#fff;--text:#231f2e;--muted:#7a7486;--line:#ece6dc;--ok:#1d7a4a;--no:#b3261e}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
+  body::before{content:'';position:fixed;inset:0;z-index:-1;background:url('/shop-image') center 55%/min(85vw,560px) auto no-repeat;opacity:.09;pointer-events:none}
   header{background:var(--ink);color:#fff;text-align:center;padding:calc(22px + env(safe-area-inset-top)) 16px 20px}
   header h1{margin:0;font-size:24px;letter-spacing:.3px}
   header p{margin:6px auto 0;max-width:560px;color:#d8d2e4;font-size:14px;line-height:1.7}
   header .accent{width:54px;height:3px;background:var(--gold);border-radius:3px;margin:12px auto 0}
-  .tools{position:sticky;top:0;z-index:5;background:var(--bg);padding:12px 14px 8px;border-bottom:1px solid var(--line)}
+  .tools{position:sticky;top:0;z-index:5;background:rgba(250,247,242,.88);backdrop-filter:blur(4px);padding:12px 14px 8px;border-bottom:1px solid var(--line)}
   .tools .wrap{max-width:1100px;margin:0 auto;display:flex;gap:10px;align-items:center}
   .tools input{flex:1;min-width:0;padding:12px 14px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:#fff}
   .chip{border:1px solid var(--line);background:#fff;color:var(--text);border-radius:999px;padding:10px 14px;font-size:14px;cursor:pointer;white-space:nowrap}
@@ -89,6 +90,10 @@ function action(it) {
       const t = `مرحباً، أريد الاستفسار عن: ${it.title} (كود ${it.id}) - ${b.store}`;
       return `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${b.num}?text=${encodeURIComponent(t)}">واتساب - ${esc(b.store)}</a>`;
     }).join('');
+  }
+  if (cfg.whatsapp) {
+    const t = `مرحباً، أريد الاستفسار عن: ${it.title} (كود ${it.id})`;
+    return `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${cfg.whatsapp}?text=${encodeURIComponent(t)}">تواصل عبر واتساب</a>`;
   }
   if (cfg.phone) return `<a class="wa tel" href="tel:${esc(cfg.phone)}">اتصل بنا</a>`;
   return '';
