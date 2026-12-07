@@ -8,7 +8,7 @@
 <meta property="og:type" content="website">
 <meta property="og:title" content="{{SHOP_NAME}}">
 <meta property="og:description" content="{{DESC}}">
-<meta property="og:image" content="{{BASE}}/og.png">
+<meta property="og:image" content="{{BASE}}/shop-image">
 <meta property="og:url" content="{{BASE}}/catalog">
 <meta name="theme-color" content="#1f1b2e">
 <link rel="icon" href="/icon-192.png">
@@ -78,19 +78,16 @@ const norm = s => String(s || '').toLowerCase().replace(/[٠-٩]/g, d => d.charC
 const img = it => `/public/image?col=${it.col}&val=${encodeURIComponent(it.id)}`;
 
 function action(it) {
-  // رقم واتساب لكل مخزن متوفر فيه الصنف (مع الرجوع إلى الرقم العام إن لم يُحدَّد)
-  const seen = new Set(), btns = [];
+  // زر واتساب لكل مخزن متوفر فيه الصنف، برقم ذلك المخزن فقط (WHATSAPP_1..4) وباسمه
+  const btns = [];
   (it.idx || []).forEach((i, k) => {
-    const num = (cfg.whatsappStores && cfg.whatsappStores[i]) || cfg.whatsapp;
-    if (!num || seen.has(num)) return;
-    seen.add(num);
-    btns.push({ num, store: it.stores[k] });
+    const num = cfg.whatsappStores && cfg.whatsappStores[i];
+    if (num) btns.push({ num, store: it.stores[k] });
   });
   if (btns.length) {
-    const many = btns.length > 1;
     return btns.map(b => {
-      const t = `مرحباً، أريد الاستفسار عن: ${it.title} (كود ${it.id})` + (many ? ` - ${b.store}` : '');
-      return `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${b.num}?text=${encodeURIComponent(t)}">${many ? 'واتساب - ' + esc(b.store) : 'اطلب عبر واتساب'}</a>`;
+      const t = `مرحباً، أريد الاستفسار عن: ${it.title} (كود ${it.id}) - ${b.store}`;
+      return `<a class="wa" target="_blank" rel="noopener" href="https://wa.me/${b.num}?text=${encodeURIComponent(t)}">واتساب - ${esc(b.store)}</a>`;
     }).join('');
   }
   if (cfg.phone) return `<a class="wa tel" href="tel:${esc(cfg.phone)}">اتصل بنا</a>`;

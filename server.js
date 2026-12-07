@@ -87,6 +87,13 @@ app.get('/feed.csv', limit(20), wrap(async (req, res) => {
   res.set('Content-Type', 'text/csv; charset=utf-8');
   res.send('\ufeff' + await cat.feed(base));
 }));
+// صورة المحل (للمعاينة عند مشاركة الرابط): يحددها المتغير SHOP_IMAGE باسم ملف مرفوع في المستودع
+app.get('/shop-image', (req, res) => {
+  const name = path.basename(String(process.env.SHOP_IMAGE || ''));
+  const ok = /^[\w.-]+\.(png|jpe?g|webp)$/i.test(name) && fs.existsSync(path.join(__dirname, name));
+  res.set('Cache-Control', 'public, max-age=300');
+  res.sendFile(path.join(__dirname, ok ? name : 'og.png'));
+});
 const catalogHtml = fs.readFileSync(path.join(__dirname, 'catalog.html'), 'utf8');
 app.get('/catalog', (req, res) => {
   const c = cat.config(), base = req.protocol + '://' + req.get('host');
