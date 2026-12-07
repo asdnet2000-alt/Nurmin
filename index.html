@@ -72,6 +72,7 @@
   .bcol{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;min-width:0}
   .bval{font-size:11px;font-weight:700;white-space:nowrap;margin-bottom:2px}
   .bar-fill{width:100%;border-radius:6px 6px 0 0}
+  .tap{cursor:pointer}.xs{overflow-x:auto}.xs .chart,.xs .cnames{width:max-content;gap:6px}.bcol.fixed,.bname.fixed{flex:none;width:52px}
   .cnames{display:flex;gap:10px;margin-top:6px}.bname{flex:1;text-align:center;font-size:12px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #msg:empty{display:none}
   .grid>*{min-width:0}
@@ -386,18 +387,51 @@ function reportCard(title, r, strong) {
   </div>`;
 }
 const BAR_COLORS = ['#1e6fd9', '#2e9e5b', '#e08a00', '#8e44aa'];
-function totChart(rows) {
+let repRows = [], repDaily = [], repSel = null, repF = '', repT = '';
+function daysBetween(f, t) {
+  const out = []; const d = new Date(f + 'T00:00:00Z'), end = new Date(t + 'T00:00:00Z');
+  while (d <= end && out.length < 366) { out.push(d.toISOString().slice(0, 10)); d.setUTCDate(d.getUTCDate() + 1); }
+  return out;
+}
+function chartHtml() {
+  const rows = repRows;
+  if (repSel != null && rows[repSel]) {            // عرض مخزن واحد: عمود لكل يوم
+    const r = rows[repSel], color = BAR_COLORS[repSel % 4];
+    const per = {}; repDaily.filter(x => String(x.stno).trim() === String(r.stno).trim()).forEach(x => { per[x.day] = (per[x.day] || 0) + x.tot; });
+    const days = daysBetween(repF, repT);
+    const max = Math.max(1, ...days.map(d => per[d] || 0));
+    const scroll = days.length > 7;
+    const bars = days.map(d => {
+      const v = per[d] || 0, pct = Math.max(1.5, Math.round(v / max * 100));
+      return `<div class="bcol${scroll ? ' fixed' : ''}"><span class="bval">${v ? esc(money(v)) : ''}</span>
+        <div class="bar-fill" style="height:${pct}%;background:${color}"></div></div>`;
+    }).join('');
+    const lbls = days.map(d => `<div class="bname${scroll ? ' fixed' : ''}" style="font-weight:500;font-size:10.5px">${d.slice(8, 10)}/${d.slice(5, 7)}</div>`).join('');
+    return `<div style="display:flex;justify-content:space-between;align-items:center">
+        <div><div class="ctitle" style="font-weight:700;color:inherit;font-size:15px">${esc(storeLabel(r.stno))}</div>
+        <div class="cbig" style="color:${color};margin:0">${esc(money(r.tot || 0))} د.ل</div></div>
+        <button class="hbtn" style="background:var(--chip);color:inherit" data-back="1">كل المخازن</button></div>
+      <div class="${scroll ? 'xs' : ''}"><div class="chart" style="margin-top:10px">${bars}</div><div class="cnames">${lbls}</div></div>`;
+  }
   const sums = rows.map(r => r.tot || 0);
   const max = Math.max(1, ...sums), grand = sums.reduce((a, b) => a + b, 0);
   const bars = rows.map((r, i) => {
     const pct = Math.max(2, Math.round(sums[i] / max * 100));
-    return `<div class="bcol"><span class="bval">${esc(money(sums[i]))} د.ل</span>
+    return `<div class="bcol tap" data-sel="${i}"><span class="bval">${esc(money(sums[i]))} د.ل</span>
       <div class="bar-fill" style="height:${pct}%;background:${BAR_COLORS[i % 4]}"></div></div>`;
   }).join('');
-  const names_ = rows.map(r => `<div class="bname">${esc(storeLabel(r.stno))}</div>`).join('');
-  return `<div class="card"><div class="ctitle">إجمالي المبيعات</div><div class="cbig">${esc(money(grand))} د.ل</div>
-    <div class="chart">${bars}</div><div class="cnames">${names_}</div></div>`;
+  const names_ = rows.map((r, i) => `<div class="bname tap" data-sel="${i}">${esc(storeLabel(r.stno))}</div>`).join('');
+  return `<div class="ctitle">إجمالي المبيعات</div><div class="cbig">${esc(money(grand))} د.ل</div>
+    <div class="chart">${bars}</div><div class="cnames">${names_}</div>
+    <div class="note" style="text-align:center;margin-top:8px;font-size:11px">اضغط على أي عمود لعرض مبيعات المخزن يوماً بيوم</div>`;
 }
+function totChart() { return `<div class="card" id="chartCard">${chartHtml()}</div>`; }
+document.addEventListener('click', ev => {
+  const card = ev.target.closest('#chartCard'); if (!card) return;
+  const sel = ev.target.closest('[data-sel]'), back = ev.target.closest('[data-back]');
+  if (sel) repSel = +sel.dataset.sel; else if (back) repSel = null; else return;
+  card.innerHTML = chartHtml();
+});
 function updatePeriod() {
   const f = $('#rFrom').value, t = $('#rTo').value;
   $('#rPeriod').textContent = f === t ? disp(f) : `من ${disp(f)} إلى ${disp(t)}`;
@@ -414,7 +448,8 @@ async function runReport() {
     if (my !== rSeq) return;
     const rows = data.rows.filter(r => String(r.stno).trim() !== '4' || (names[3] || '').trim());
     if (!rows.length) { $('#rBody').innerHTML = '<div class="note" style="text-align:center;padding:14px">لا توجد بيانات في هذه الفترة.</div>'; return; }
-    let html = totChart(rows) + rows.map(r => reportCard(storeLabel(r.stno), r, false)).join('');
+    repRows = rows; repDaily = data.daily || []; repSel = null; repF = f; repT = t;
+    let html = totChart() + rows.map(r => reportCard(storeLabel(r.stno), r, false)).join('');
     if (rows.length > 1) {
       const sum = k => rows.reduce((a, r) => a + r[k], 0);
       html += reportCard('الإجمالي العام', { cash: sum('cash'), bank: sum('bank'), rem: sum('rem'), ret: sum('ret'),

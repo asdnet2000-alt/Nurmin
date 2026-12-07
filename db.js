@@ -180,7 +180,15 @@ async function report(from, to, tableOverride) {
       WHERE ${d} >= CAST(@f AS DATETIME) AND ${d} < DATEADD(day, 1, CAST(@t AS DATETIME))
       GROUP BY ${esc(stCol)} ORDER BY ${esc(stCol)}`;
     const r = await p.request().input('f', sql.VarChar(8), from).input('t', sql.VarChar(8), to).query(text);
-    return { table, rows: r.recordset.map(x => ({
+    // tot لكل مخزن لكل يوم (للمخطط اليومي)
+    const dayText = `SELECT CAST(${esc(stCol)} AS NVARCHAR(50)) AS stno, CONVERT(VARCHAR(10), ${d}, 120) AS day,
+        SUM(${num(totCol)}) AS tot
+      FROM ${esc(table)}
+      WHERE ${d} >= CAST(@f AS DATETIME) AND ${d} < DATEADD(day, 1, CAST(@t AS DATETIME))
+      GROUP BY ${esc(stCol)}, CONVERT(VARCHAR(10), ${d}, 120)`;
+    const dr = await p.request().input('f', sql.VarChar(8), from).input('t', sql.VarChar(8), to).query(dayText);
+    const daily = dr.recordset.map(x => ({ stno: x.stno == null ? '-' : String(x.stno), day: x.day, tot: +x.tot || 0 }));
+    return { table, daily, rows: r.recordset.map(x => ({
       stno: x.stno == null ? '-' : String(x.stno),
       tot: +x.tot || 0, cash: +x.cash || 0, bank: +x.bank || 0, rem: +x.rem || 0, ret: +x.ret || 0,
       expense: +x.expense || 0, debtCash: +x.debtCash || 0, debtBank: +x.debtBank || 0
