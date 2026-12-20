@@ -156,7 +156,7 @@
 </div></div>
 
 <div class="modal" id="mPass"><div class="box">
-  <h2>كلمة مرور الإعدادات</h2>
+  <h2>أدخل كلمة المرور</h2>
   <label class="field"><input type="password" id="passIn" inputmode="numeric" placeholder="كلمة المرور"></label>
   <div id="passErr" class="note" style="color:#b3261e"></div>
   <button class="btn" id="passOk">فتح</button><div class="gap"></div>
@@ -462,26 +462,34 @@ async function runReport() {
     $('#rErr').innerHTML = `<div class="err">${esc(e.message)}</div>`;
   } finally { if (my === rSeq) $('#ldRep').classList.remove('on'); }
 }
-$('#bReport').onclick = () => {
+function openReport() {
   $('#rFrom').value = today(); $('#rTo').value = today();   // تبدأ الفترة بتاريخ اليوم
   $('#rBody').innerHTML = '';
   show('#vReport'); runReport();
-};
+}
+$('#bReport').onclick = () => askPass(openReport);
 $('#rBack').onclick = () => show('#vMain');
 $('#rRefresh').onclick = runReport;
 $('#rFrom').onchange = () => { if ($('#rTo').value < $('#rFrom').value) $('#rTo').value = $('#rFrom').value; runReport(); };
 $('#rTo').onchange = () => { if ($('#rFrom').value > $('#rTo').value) $('#rFrom').value = $('#rTo').value; runReport(); };
 
 // ---------- الإعدادات ----------
-$('#bSettings').onclick = () => { $('#passIn').value = ''; $('#passErr').textContent = ''; $('#mPass').classList.add('on'); setTimeout(() => $('#passIn').focus(), 50); };
-$('#passCancel').onclick = () => $('#mPass').classList.remove('on');
-function submitPass() {
-  if ($('#passIn').value.trim() !== SETTINGS_PASSWORD) { $('#passErr').textContent = 'كلمة المرور غير صحيحة'; return; }
-  $('#mPass').classList.remove('on');
+// نافذة كلمة المرور المشتركة (للتقرير وللإعدادات): تنفّذ الإجراء بعد إدخالها صحيحة
+let passNext = null;
+function askPass(next) { passNext = next; $('#passIn').value = ''; $('#passErr').textContent = ''; $('#mPass').classList.add('on'); setTimeout(() => $('#passIn').focus(), 50); }
+function openSettings() {
   ['n1', 'n2', 'n3', 'n4'].forEach((id, i) => $('#' + id).value = names[i] || '');
   $('#rt').value = store.get('reportTable', '');
   $('#ak').value = store.get('key', '');
   show('#vSettings');
+}
+$('#bSettings').onclick = () => askPass(openSettings);
+$('#passCancel').onclick = () => $('#mPass').classList.remove('on');
+function submitPass() {
+  if ($('#passIn').value.trim() !== SETTINGS_PASSWORD) { $('#passErr').textContent = 'كلمة المرور غير صحيحة'; return; }
+  $('#mPass').classList.remove('on');
+  const f = passNext; passNext = null;
+  if (f) f();
 }
 $('#passOk').onclick = submitPass;
 $('#passIn').addEventListener('keydown', e => { if (e.key === 'Enter') submitPass(); });
