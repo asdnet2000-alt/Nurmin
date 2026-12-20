@@ -69,7 +69,8 @@ const htmlEsc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 app.get('/public/config', (req, res) => {
   const c = cat.config();
   res.json({ shopName: c.shopName, description: c.description, whatsapp: c.whatsapp, whatsappStores: c.whatsappStores,
-             phone: c.phone, currency: c.currency, showQty: c.showQty });
+             phone: c.phone, currency: c.currency, showQty: c.showQty,
+             headerBg: !!pickImg('HEADER_BG'), logo: !!logoFile(), pageFade: !pickImg('LOGO_IMAGE') && !pickImg('HEADER_BG') && !!pickImg('SHOP_IMAGE') });
 });
 app.get('/public/items', limit(60), wrap(async (req, res) => {
   res.set('Cache-Control', 'public, max-age=30');
@@ -93,6 +94,20 @@ app.get('/shop-image', (req, res) => {
   const ok = /^[\w.-]+\.(png|jpe?g|webp)$/i.test(name) && fs.existsSync(path.join(__dirname, name));
   res.set('Cache-Control', 'public, max-age=300');
   res.sendFile(path.join(__dirname, ok ? name : 'og.png'));
+});
+// صور الواجهة: HEADER_BG (خلفية الرأس) و LOGO_IMAGE (الشعار يمين ويسار العنوان؛ وإن لم يُحدَّد يُستخدم SHOP_IMAGE)
+const pickImg = n => {
+  const name = path.basename(String(process.env[n] || ''));
+  return /^[\w.-]+\.(png|jpe?g|webp)$/i.test(name) && fs.existsSync(path.join(__dirname, name)) ? name : null;
+};
+const logoFile = () => pickImg('LOGO_IMAGE') || pickImg('SHOP_IMAGE');
+app.get('/header-bg', (req, res) => {
+  const n = pickImg('HEADER_BG'); if (!n) return res.sendStatus(404);
+  res.set('Cache-Control', 'public, max-age=300'); res.sendFile(path.join(__dirname, n));
+});
+app.get('/logo-image', (req, res) => {
+  const n = logoFile(); if (!n) return res.sendStatus(404);
+  res.set('Cache-Control', 'public, max-age=300'); res.sendFile(path.join(__dirname, n));
 });
 const catalogHtml = fs.readFileSync(path.join(__dirname, 'catalog.html'), 'utf8');
 app.get('/catalog', (req, res) => {

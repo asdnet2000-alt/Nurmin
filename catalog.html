@@ -16,12 +16,13 @@
   :root{--ink:#1f1b2e;--gold:#c8993f;--bg:#faf7f2;--card:#fff;--text:#231f2e;--muted:#7a7486;--line:#ece6dc;--ok:#1d7a4a;--no:#b3261e}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif}
-  body::before{content:'';position:fixed;inset:0;z-index:-1;background:url('/shop-image') center 55%/min(85vw,560px) auto no-repeat;opacity:.09;pointer-events:none}
-  header{background:var(--ink);color:#fff;text-align:center;padding:calc(26px + env(safe-area-inset-top)) 200px 26px;min-height:110px}
+  body.fade::before{content:'';position:fixed;inset:0;z-index:-1;background:url('/shop-image') center 55%/min(85vw,560px) auto no-repeat;opacity:.09;pointer-events:none}
+  header{background:var(--ink);color:#fff;text-align:center;padding:calc(22px + env(safe-area-inset-top)) 16px 20px}
+  header.hasLogo{padding:calc(26px + env(safe-area-inset-top)) 200px 26px;min-height:110px}
   header{position:relative}
   .hl{position:absolute;top:50%;transform:translateY(-50%);width:170px;height:110px;border-radius:10px;background:#fff;object-fit:contain;padding:4px;box-shadow:0 2px 12px rgba(0,0,0,.4)}
   .hl.l{left:14px}.hl.r{right:14px}
-  @media(max-width:700px){.hl{width:96px;height:64px;padding:2px}.hl.l{left:6px}.hl.r{right:6px}header{padding-left:108px!important;padding-right:108px!important}header h1{font-size:19px}}
+  @media(max-width:700px){.hl{width:96px;height:64px;padding:2px}.hl.l{left:6px}.hl.r{right:6px}header.hasLogo{padding-left:108px;padding-right:108px}header h1{font-size:19px}}
   header h1{margin:0;font-size:24px;letter-spacing:.3px}
   header p{margin:6px auto 0;max-width:560px;color:#d8d2e4;font-size:14px;line-height:1.7}
   header .accent{width:54px;height:3px;background:var(--gold);border-radius:3px;margin:12px auto 0}
@@ -62,8 +63,8 @@
 </head>
 <body>
 <header>
-  <img class="hl l" src="/shop-image" alt="" onerror="this.remove()">
-  <img class="hl r" src="/shop-image" alt="" onerror="this.remove()">
+  <img class="hl l" alt="" hidden>
+  <img class="hl r" alt="" hidden>
   <h1 id="shop">{{SHOP_NAME}}</h1>
   <p id="desc">{{DESC}}</p>
   <div class="accent"></div>
@@ -137,6 +138,10 @@ $('#q').addEventListener('input', render);
   try {
     cfg = await (await fetch('/public/config')).json();
     document.title = cfg.shopName;
+    if (cfg.pageFade) document.body.classList.add('fade');
+    if (cfg.headerBg) { const hd = document.querySelector('header'); hd.style.background = "linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)), url('/header-bg') center/cover no-repeat"; }
+    if (cfg.logo) document.querySelector('header').classList.add('hasLogo');
+    if (cfg.logo) document.querySelectorAll('.hl').forEach(i => { i.src = '/logo-image'; i.hidden = false; i.onerror = () => i.remove(); });
   } catch (e) {}
   const p = new URLSearchParams(location.search).get('q');
   if (p) $('#q').value = p;
