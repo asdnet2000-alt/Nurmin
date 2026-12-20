@@ -22,7 +22,25 @@
   header{position:relative}
   .hl{position:absolute;top:50%;transform:translateY(-50%);height:150px;width:auto;max-width:180px;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.45)}
   .hl.l{left:14px}.hl.r{right:14px}
-  @media(max-width:700px){.hl{height:100px;max-width:90px}.hl.l{left:6px}.hl.r{right:6px}header.hasLogo{padding-left:100px;padding-right:100px;min-height:130px}header h1{font-size:26px}header p{font-size:15px}}
+  @media(max-width:700px){.hl{height:100px;max-width:90px}.hl.l{left:6px}.hl.r{right:56px}.mbtn{right:6px;width:42px;height:42px}header.hasLogo .hl.r{right:56px}header.hasLogo{padding-left:100px;padding-right:150px;min-height:130px}header h1{font-size:26px}header p{font-size:15px}}
+  .mbtn{position:absolute;top:50%;right:14px;transform:translateY(-50%);width:48px;height:48px;border:0;border-radius:12px;background:rgba(255,255,255,.16);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0}
+  .mbtn i{display:block;width:26px;height:3px;background:#fff;border-radius:2px}
+  header.hasLogo .hl.r{right:76px}
+  header.hasLogo{padding-right:240px}
+  .ov{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+  .ov.on{opacity:1;pointer-events:auto}
+  .drawer{position:fixed;top:0;bottom:0;right:0;width:min(340px,86vw);background:var(--ink);color:#fff;z-index:31;transform:translateX(105%);transition:transform .25s;overflow-y:auto;padding:0 0 30px;box-shadow:-6px 0 24px rgba(0,0,0,.4)}
+  .drawer.on{transform:none}
+  .dh{display:flex;align-items:center;justify-content:space-between;padding:22px 22px 16px;border-bottom:3px solid var(--gold)}
+  .dh b{font-size:30px;font-weight:800}
+  .dh button{background:none;border:0;color:#fff;font-size:36px;line-height:1;cursor:pointer}
+  .drawer a.mi{display:flex;justify-content:space-between;align-items:center;padding:18px 22px;font-size:22px;font-weight:700;color:#fff;text-decoration:none;border-bottom:1px solid rgba(255,255,255,.18);cursor:pointer}
+  .drawer a.mi:active{background:rgba(255,255,255,.1)}
+  #cats{background:rgba(255,255,255,.07)}
+  #cats a{display:flex;justify-content:space-between;padding:14px 34px 14px 22px;font-size:19px;font-weight:600;color:#fff;border-bottom:1px solid rgba(255,255,255,.1);cursor:pointer}
+  #cats a small{color:#d8d2e4;font-size:15px}
+  #cats a.on{background:var(--gold);color:#1f1b2e}
+  .fclr{color:var(--no);cursor:pointer;margin-inline-start:8px;font-weight:700}
   header h1{margin:0;font-size:36px;letter-spacing:.3px;text-shadow:0 2px 8px rgba(0,0,0,.7)}
   header p{margin:8px auto 0;max-width:720px;color:#fff;font-size:20px;line-height:1.6;text-shadow:0 2px 8px rgba(0,0,0,.7)}
   header .accent{width:54px;height:3px;background:var(--gold);border-radius:3px;margin:12px auto 0}
@@ -68,7 +86,16 @@
   <h1 id="shop">{{SHOP_NAME}}</h1>
   <p id="desc">{{DESC}}</p>
   <div class="accent"></div>
+  <button class="mbtn" id="mb" aria-label="القائمة"><i></i><i></i><i></i></button>
 </header>
+<div class="ov" id="ov"></div>
+<nav class="drawer" id="dr">
+  <div class="dh"><b id="dname"></b><button id="dx" aria-label="إغلاق">×</button></div>
+  <a class="mi" data-go="home">الرئيسية</a>
+  <a class="mi" data-go="all">جميع الأصناف</a>
+  <a class="mi" data-go="cat">حسب نوع الفئة <span id="car">▾</span></a>
+  <div id="cats" hidden></div>
+</nav>
 <div class="tools"><div class="wrap">
   <input id="q" type="search" placeholder="ابحث بالاسم أو الرمز أو الباركود…" autocomplete="off">
 </div></div>
@@ -80,6 +107,8 @@
 <script>
 const $ = s => document.querySelector(s);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let cat = '';
+const catOf = it => { const w = String(it.title || '').trim().split(/\s+/)[0] || ''; return w; };
 let cfg = { currency: 'د.ل', whatsapp: '', phone: '' }, items = [];
 const fmt = n => new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 }).format(n);
 const norm = s => String(s || '').toLowerCase().replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632).replace(/[ً-ٟ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
@@ -107,8 +136,8 @@ function action(it) {
 }
 function render() {
   const q = norm($('#q').value.trim());
-  let list = items.filter(it => (!q || norm(it.title).includes(q) || norm(it.code).includes(q) || norm(it.barcode).includes(q)));
-  $('#count').textContent = list.length ? `${list.length} منتج` : '';
+  let list = items.filter(it => (!cat || catOf(it) === cat) && (!q || norm(it.title).includes(q) || norm(it.code).includes(q) || norm(it.barcode).includes(q)));
+  $('#count').innerHTML = list.length ? `${list.length} منتج` + (cat ? ` — ${esc(cat)} <span class="fclr" id="fclr">✕ إلغاء</span>` : '') : (cat ? `<span class="fclr" id="fclr">✕ إلغاء الفئة</span>` : '');
   $('#msg').textContent = list.length ? '' : (items.length ? 'لا توجد نتائج' : 'لا توجد منتجات حالياً');
   $('#grid').innerHTML = list.map((it, i) => `
     <div class="card ${it.inStock ? '' : 'out'}">
@@ -134,6 +163,24 @@ $('#grid').addEventListener('click', e => {
 $('#lb').onclick = () => $('#lb').classList.remove('on');
 $('#q').addEventListener('input', render);
 
+function buildCats() {
+  const m = new Map();
+  items.forEach(it => { const c = catOf(it); if (c) m.set(c, (m.get(c) || 0) + 1); });
+  const arr = [...m].filter(x => x[1] >= 3).sort((a, b) => b[1] - a[1]).slice(0, 60);
+  $('#cats').innerHTML = arr.map(([c, n]) => `<a data-c="${esc(c)}" class="${c === cat ? 'on' : ''}"><span>${esc(c)}</span><small>${n}</small></a>`).join('') || '<a>لا توجد فئات</a>';
+}
+const menu = on => { $('#dr').classList.toggle('on', on); $('#ov').classList.toggle('on', on); };
+$('#mb').onclick = () => { $('#dname').textContent = cfg.shopName || ''; buildCats(); menu(true); };
+$('#dx').onclick = $('#ov').onclick = () => menu(false);
+$('#dr').addEventListener('click', e => {
+  const a = e.target.closest('a'); if (!a) return;
+  if (a.dataset.c) { cat = a.dataset.c; $('#q').value = ''; render(); menu(false); $('#count').scrollIntoView({ behavior: 'smooth' }); return; }
+  const g = a.dataset.go;
+  if (g === 'cat') { const c = $('#cats'); c.hidden = !c.hidden; $('#car').textContent = c.hidden ? '▾' : '▴'; return; }
+  cat = ''; $('#q').value = ''; render(); menu(false);
+  if (g === 'home') window.scrollTo({ top: 0, behavior: 'smooth' }); else $('#count').scrollIntoView({ behavior: 'smooth' });
+});
+document.addEventListener('click', e => { if (e.target.id === 'fclr') { cat = ''; render(); } });
 (async () => {
   try {
     cfg = await (await fetch('/public/config')).json();
