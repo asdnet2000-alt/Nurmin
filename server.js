@@ -97,8 +97,9 @@ app.get('/shop-image', (req, res) => {
 });
 // صور الواجهة: HEADER_BG (خلفية الرأس) و LOGO_IMAGE (الشعار يمين ويسار العنوان؛ وإن لم يُحدَّد يُستخدم SHOP_IMAGE)
 const pickImg = n => {
-  const name = path.basename(String(process.env[n] || ''));
-  return /^[\w.-]+\.(png|jpe?g|webp)$/i.test(name) && fs.existsSync(path.join(__dirname, name)) ? name : null;
+  const want = path.basename(String(process.env[n] || '')).trim().toLowerCase();
+  if (!/^[\w.-]+\.(png|jpe?g|webp)$/.test(want)) return null;
+  try { return fs.readdirSync(__dirname).find(f => f.toLowerCase() === want) || null; } catch (e) { return null; }
 };
 const logoFile = () => pickImg('LOGO_IMAGE') || pickImg('SHOP_IMAGE');
 app.get('/header-bg', (req, res) => {

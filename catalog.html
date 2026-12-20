@@ -139,7 +139,7 @@ $('#q').addEventListener('input', render);
     cfg = await (await fetch('/public/config')).json();
     document.title = cfg.shopName;
     if (cfg.pageFade) document.body.classList.add('fade');
-    if (cfg.headerBg) { const hd = document.querySelector('header'); hd.style.background = "linear-gradient(rgba(0,0,0,.38),rgba(0,0,0,.38)), url('/header-bg') center/cover no-repeat"; }
+    if (cfg.headerBg) { const hd = document.querySelector('header'); hd.style.background = "linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)), url('/header-bg') center/contain no-repeat #1f1b2e"; hd.style.minHeight = '150px'; }
     if (cfg.logo) document.querySelector('header').classList.add('hasLogo');
     if (cfg.logo) document.querySelectorAll('.hl').forEach(i => { i.src = '/logo-image'; i.hidden = false; i.onerror = () => i.remove(); });
   } catch (e) {}
